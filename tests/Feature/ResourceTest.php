@@ -600,6 +600,17 @@ it('keeps an orWhere in visibleUsing() inside the workspace', function () {
         ->and(ReplaySession::query()->whereKey($guestElsewhere)->exists())->toBeTrue();
 });
 
+it('lists who and what they reached first, then when, how long and from where, and the workspace after the errors', function () {
+    Gate::define('viewSessionReplay', fn ($user) => true);
+    SessionReplayPlugin::get()->milestones(['Paid' => '/thanks'])->showProperty('country', 'Country');
+
+    $this->actingAs($this->user());
+
+    $columns = array_keys(Livewire::test(ListReplaySessions::class)->instance()->getTable()->getColumns());
+
+    expect(array_slice($columns, 0, 9))->toBe(['user_id', 'milestones', 'started_at', 'duration', 'property_country', 'device', 'page_count', 'error_count', 'tenant_id']);
+});
+
 it('shows the Workspace column whenever the list holds every workspace, and loads the workspaces in one query', function () {
     Gate::define('viewSessionReplay', fn ($user) => true);
 

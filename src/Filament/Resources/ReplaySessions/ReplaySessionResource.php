@@ -460,11 +460,13 @@ class ReplaySessionResource extends Resource
                     ->default('guest')
                     ->description(fn (ReplaySession $record): ?string => ($who = SessionReplayPlugin::get()->impersonatorLabel($record)) === null ? null : __('Impersonated by :who', ['who' => $who]))
                     ->searchable(query: fn (Builder $query, string $search) => static::searchPeople($query, $search)),
-                TextColumn::make('tenant_id')
-                    ->label(__('Workspace'))
-                    ->formatStateUsing(fn (ReplaySession $record): string => (string) SessionReplayPlugin::get()->tenantLabel($record))
+                TextColumn::make('milestones')
+                    ->label(__('Milestones'))
+                    ->state(fn (ReplaySession $record): array => static::reachedMilestones($record))
+                    ->badge()
+                    ->color('success')
                     ->placeholder('·')
-                    ->visible(fn (): bool => static::listsEveryWorkspace())
+                    ->visible(fn (): bool => SessionReplayPlugin::get()->getMilestones() !== [])
                     ->toggleable(),
                 TextColumn::make('started_at')
                     ->label(__('Started'))
@@ -478,19 +480,26 @@ class ReplaySessionResource extends Resource
                 TextColumn::make('duration')
                     ->label(__('Length'))
                     ->state(fn (ReplaySession $record): string => $record->durationForHumans()),
+                ...array_map(fn (string $key): TextColumn => TextColumn::make('property_'.$key)
+                    ->label(SessionReplayPlugin::get()->getShownProperties()[$key]['label'])
+                    ->state(fn (ReplaySession $record): ?string => SessionReplayPlugin::get()->propertyLabel($record, $key))
+                    ->placeholder('·')
+                    ->toggleable(), array_keys(SessionReplayPlugin::get()->getShownProperties())),
+                TextColumn::make('device')
+                    ->label(__('Device'))
+                    ->formatStateUsing(fn (string $state): string => __(ucfirst($state)))
+                    ->toggleable(),
                 TextColumn::make('page_count')->label(__('Pages'))->numeric()->sortable(),
                 TextColumn::make('error_count')
                     ->label(__('Errors'))
                     ->badge()
                     ->color(fn (int $state): string => $state > 0 ? 'danger' : 'gray')
                     ->sortable(),
-                TextColumn::make('milestones')
-                    ->label(__('Milestones'))
-                    ->state(fn (ReplaySession $record): array => static::reachedMilestones($record))
-                    ->badge()
-                    ->color('success')
+                TextColumn::make('tenant_id')
+                    ->label(__('Workspace'))
+                    ->formatStateUsing(fn (ReplaySession $record): string => (string) SessionReplayPlugin::get()->tenantLabel($record))
                     ->placeholder('·')
-                    ->visible(fn (): bool => SessionReplayPlugin::get()->getMilestones() !== [])
+                    ->visible(fn (): bool => static::listsEveryWorkspace())
                     ->toggleable(),
                 TextColumn::make('reported')
                     ->label(__('Reported'))
@@ -517,15 +526,6 @@ class ReplaySessionResource extends Resource
                         'CLS' => $record->cls === null ? null : number_format($record->cls, 3),
                     ])->filter()->map(fn (string $value, string $name): string => "{$name} {$value}")->implode(' · '))
                     ->placeholder('·'),
-                TextColumn::make('device')
-                    ->label(__('Device'))
-                    ->formatStateUsing(fn (string $state): string => __(ucfirst($state)))
-                    ->toggleable(),
-                ...array_map(fn (string $key): TextColumn => TextColumn::make('property_'.$key)
-                    ->label(SessionReplayPlugin::get()->getShownProperties()[$key]['label'])
-                    ->state(fn (ReplaySession $record): ?string => SessionReplayPlugin::get()->propertyLabel($record, $key))
-                    ->placeholder('·')
-                    ->toggleable(), array_keys(SessionReplayPlugin::get()->getShownProperties())),
                 TextColumn::make('entry_url')
                     ->label(__('First page'))
                     ->formatStateUsing(fn (string $state): string => static::shortUrl($state))
