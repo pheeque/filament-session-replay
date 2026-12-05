@@ -600,7 +600,7 @@ it('keeps an orWhere in visibleUsing() inside the workspace', function () {
         ->and(ReplaySession::query()->whereKey($guestElsewhere)->exists())->toBeTrue();
 });
 
-it('lists who and what they reached first, then when, how long and from where, and the workspace after the errors', function () {
+it('lists who and what they reached first, then when, how long, from where and the first page, and the workspace after the errors', function () {
     Gate::define('viewSessionReplay', fn ($user) => true);
     SessionReplayPlugin::get()->milestones(['Paid' => '/thanks'])->showProperty('country', 'Country');
 
@@ -608,7 +608,18 @@ it('lists who and what they reached first, then when, how long and from where, a
 
     $columns = array_keys(Livewire::test(ListReplaySessions::class)->instance()->getTable()->getColumns());
 
-    expect(array_slice($columns, 0, 9))->toBe(['user_id', 'milestones', 'started_at', 'duration', 'property_country', 'device', 'page_count', 'error_count', 'tenant_id']);
+    expect(array_slice($columns, 0, 10))->toBe(['user_id', 'milestones', 'started_at', 'duration', 'property_country', 'entry_url', 'device', 'page_count', 'error_count', 'tenant_id']);
+});
+
+it('puts the First page right after the property firstPageAfter() names', function () {
+    Gate::define('viewSessionReplay', fn ($user) => true);
+    SessionReplayPlugin::get()->showProperty('country', 'Country')->showProperty('ip', 'IP')->firstPageAfter('country');
+
+    $this->actingAs($this->user());
+
+    $columns = array_keys(Livewire::test(ListReplaySessions::class)->instance()->getTable()->getColumns());
+
+    expect(array_slice($columns, 4, 3))->toBe(['property_country', 'entry_url', 'property_ip']);
 });
 
 it('shows the Workspace column whenever the list holds every workspace, and loads the workspaces in one query', function () {

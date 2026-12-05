@@ -54,6 +54,8 @@ class SessionReplayPlugin implements Plugin
     /** @var array<string, list<string>|Closure> */
     protected array $milestones = [];
 
+    protected ?string $firstPageAfter = null;
+
     protected string|UnitEnum|null $navigationGroup = null;
 
     protected string|BackedEnum|null $navigationIcon = null;
@@ -168,6 +170,14 @@ class SessionReplayPlugin implements Plugin
     public function showProperty(string $key, string $label, array|Closure|null $options = null): static
     {
         $this->shownProperties[$key] = ['label' => $label, 'options' => $options];
+
+        return $this;
+    }
+
+    /** The First page column right after this shown property's column instead of after all of them. */
+    public function firstPageAfter(?string $property): static
+    {
+        $this->firstPageAfter = $property;
 
         return $this;
     }
@@ -488,6 +498,11 @@ class SessionReplayPlugin implements Plugin
     public function getSearchPeopleBy(): array
     {
         return $this->searchPeopleBy;
+    }
+
+    public function getFirstPageAfter(): ?string
+    {
+        return $this->firstPageAfter;
     }
 
     /** @return array<string, list<string>|Closure> */

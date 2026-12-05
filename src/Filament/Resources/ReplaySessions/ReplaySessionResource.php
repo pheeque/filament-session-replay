@@ -480,11 +480,7 @@ class ReplaySessionResource extends Resource
                 TextColumn::make('duration')
                     ->label(__('Length'))
                     ->state(fn (ReplaySession $record): string => $record->durationForHumans()),
-                ...array_map(fn (string $key): TextColumn => TextColumn::make('property_'.$key)
-                    ->label(SessionReplayPlugin::get()->getShownProperties()[$key]['label'])
-                    ->state(fn (ReplaySession $record): ?string => SessionReplayPlugin::get()->propertyLabel($record, $key))
-                    ->placeholder('·')
-                    ->toggleable(), array_keys(SessionReplayPlugin::get()->getShownProperties())),
+                ...static::propertyAndFirstPageColumns(),
                 TextColumn::make('device')
                     ->label(__('Device'))
                     ->formatStateUsing(fn (string $state): string => __(ucfirst($state)))
@@ -526,13 +522,6 @@ class ReplaySessionResource extends Resource
                         'CLS' => $record->cls === null ? null : number_format($record->cls, 3),
                     ])->filter()->map(fn (string $value, string $name): string => "{$name} {$value}")->implode(' · '))
                     ->placeholder('·'),
-                TextColumn::make('entry_url')
-                    ->label(__('First page'))
-                    ->formatStateUsing(fn (string $state): string => static::shortUrl($state))
-                    ->limit(40)
-                    ->tooltip(fn (ReplaySession $record): ?string => $record->entry_url)
-                    ->color('gray')
-                    ->toggleable(),
                 IconColumn::make('pinned')
                     ->label(__('Pinned'))
                     // A bookmark on the pinned ones and nothing on the rest: the cross a boolean column puts in every other row reads as a fault.
@@ -716,6 +705,32 @@ class ReplaySessionResource extends Resource
      *
      * @internal
      */
+    /**
+     * The shown properties' columns with the First page after them, or after the one firstPageAfter() names.
+     *
+     * @return list<TextColumn>
+     */
+    protected static function propertyAndFirstPageColumns(): array
+    {
+        $keys = array_keys(SessionReplayPlugin::get()->getShownProperties());
+        $columns = array_map(fn (string $key): TextColumn => TextColumn::make('property_'.$key)
+            ->label(SessionReplayPlugin::get()->getShownProperties()[$key]['label'])
+            ->state(fn (ReplaySession $record): ?string => SessionReplayPlugin::get()->propertyLabel($record, $key))
+            ->placeholder('·')
+            ->toggleable(), $keys);
+        $after = array_search(SessionReplayPlugin::get()->getFirstPageAfter(), $keys, true);
+
+        array_splice($columns, $after === false ? count($columns) : $after + 1, 0, [TextColumn::make('entry_url')
+            ->label(__('First page'))
+            ->formatStateUsing(fn (string $state): string => static::shortUrl($state))
+            ->limit(40)
+            ->tooltip(fn (ReplaySession $record): ?string => $record->entry_url)
+            ->color('gray')
+            ->toggleable()]);
+
+        return $columns;
+    }
+
     public static function shortUrl(string $url): string
     {
         $host = parse_url($url, PHP_URL_HOST);

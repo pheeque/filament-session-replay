@@ -11,7 +11,7 @@ All notable changes to `packstub/filament-session-replay` are documented here.
 - **Filter by any page visited:** the new **Visited a page containing** filter finds recordings that went through a page at any point, not only the first page
 - **Open the person from the watch page:** `->userUrlUsing(fn ($session) => ...)` adds an **Open user** button that links to their page in your panel
 - **Milestones from a query:** a milestone may be a closure on the recordings' query, for facts that are not a page, such as having paid before
-- **Tidier recordings list:** milestones sit right after the person, your recording properties and the device after the length, and the workspace after the errors
+- **Tidier recordings list:** milestones sit right after the person, your recording properties, the first page and the device after the length, and the workspace after the errors; `->firstPageAfter('country')` puts the first page right after one of your properties instead
 
 ## 1.2.0 — 2026-11-20
 
